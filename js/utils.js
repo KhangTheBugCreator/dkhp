@@ -10,8 +10,8 @@
 
   var PERIOD_RULES = {
     theory: {
-      morning: { min: 1, max: 4 },
-      afternoon: { min: 6, max: 9 }
+      morning: { min: 1, max: 5 },
+      afternoon: { min: 6, max: 10 }
     },
     practice: {
       morning: { min: 1, max: 5 },

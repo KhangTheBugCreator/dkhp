@@ -10,6 +10,12 @@ const scheduler = require('../js/scheduler.js');
 const storage = require('../js/storage.js');
 const seed = require('../js/seed.js');
 const tvuImport = require('../js/tvu-import.js');
+require('../js/app.js');
+require('../js/ui-register.js');
+require('../js/ui-strategies.js');
+require('../js/ui-timetable.js');
+const ScheduleApp = globalThis.ScheduleApp;
+const app = ScheduleApp.app;
 
 let passed = 0;
 const failed = [];
@@ -147,14 +153,14 @@ function selectionKeys(selections) {
 /* 1. Utils — constants, dates, labels, escaping                        */
 /* ==================================================================== */
 
-test('utils: period rules đúng 1–4 / 1–5 / 6–9 / 6–10', function () {
-  eq(utils.PERIOD_RULES.theory.morning, { min: 1, max: 4 });
+test('utils: period rules chung LT/TH đúng 1–5 / 1–5 / 6–10 / 6–10', function () {
+  eq(utils.PERIOD_RULES.theory.morning, { min: 1, max: 5 });
   eq(utils.PERIOD_RULES.practice.morning, { min: 1, max: 5 });
-  eq(utils.PERIOD_RULES.theory.afternoon, { min: 6, max: 9 });
+  eq(utils.PERIOD_RULES.theory.afternoon, { min: 6, max: 10 });
   eq(utils.PERIOD_RULES.practice.afternoon, { min: 6, max: 10 });
-  eq(utils.getPeriodsFor('theory', 'morning'), { min: 1, max: 4 });
+  eq(utils.getPeriodsFor('theory', 'morning'), { min: 1, max: 5 });
   eq(utils.getPeriodsFor('practice', 'morning'), { min: 1, max: 5 });
-  eq(utils.getPeriodsFor('theory', 'afternoon'), { min: 6, max: 9 });
+  eq(utils.getPeriodsFor('theory', 'afternoon'), { min: 6, max: 10 });
   eq(utils.getPeriodsFor('practice', 'afternoon'), { min: 6, max: 10 });
   eq(utils.getPeriodsFor('nope', 'morning'), null);
 });
@@ -316,25 +322,37 @@ test('validateSubject: bắt buộc tên/id, trùng tên sau trim+lowercase, s�
 
 test('validateTimeline: chấp nhận đúng khung tiết và thu hẹp', function () {
   eq(scheduler.validateTimeline(tl({ stage: 'theory', session: 'morning', periodStart: 1, periodEnd: 4 })).valid, true);
+  eq(scheduler.validateTimeline(tl({ stage: 'theory', session: 'morning', periodStart: 1, periodEnd: 5 })).valid, true);
   eq(scheduler.validateTimeline(tl({ stage: 'practice', session: 'morning', periodStart: 1, periodEnd: 5 })).valid, true);
   eq(scheduler.validateTimeline(tl({ stage: 'theory', session: 'afternoon', periodStart: 6, periodEnd: 9 })).valid, true);
+  eq(scheduler.validateTimeline(tl({ stage: 'theory', session: 'afternoon', periodStart: 6, periodEnd: 10 })).valid, true);
   eq(scheduler.validateTimeline(tl({ stage: 'practice', session: 'afternoon', periodStart: 6, periodEnd: 10 })).valid, true);
   eq(scheduler.validateTimeline(tl({ stage: 'theory', session: 'morning', periodStart: 1, periodEnd: 2 })).valid, true);
   eq(scheduler.validateTimeline(tl({ stage: 'practice', session: 'morning', periodStart: 3, periodEnd: 4 })).valid, true);
   eq(scheduler.validateTimeline(tl({ stage: 'theory', session: 'afternoon', periodStart: 8, periodEnd: 9 })).valid, true);
 });
 
-test('validateTimeline: chặn LT sáng tiết 5, LT chiều tiết 10; cho phép TH sáng 5, TH chiều 10', function () {
+test('validateTimeline: LT sáng tiết 5 và LT chiều tiết 10 pass như TH; vẫn chặn vượt khung', function () {
   const ltMorning5 = scheduler.validateTimeline(tl({ stage: 'theory', session: 'morning', periodStart: 1, periodEnd: 5 }));
-  eq(ltMorning5.valid, false);
-  ok(ltMorning5.errors.some(function (e) { return includes(e.message, 'Lý thuyết buổi sáng chỉ cho phép tiết 1–4.'); }));
+  eq(ltMorning5.valid, true);
   const thMorning5 = scheduler.validateTimeline(tl({ stage: 'practice', session: 'morning', periodStart: 1, periodEnd: 5 }));
   eq(thMorning5.valid, true);
   const ltAfternoon10 = scheduler.validateTimeline(tl({ stage: 'theory', session: 'afternoon', periodStart: 6, periodEnd: 10 }));
-  eq(ltAfternoon10.valid, false);
-  ok(ltAfternoon10.errors.some(function (e) { return includes(e.message, 'Lý thuyết buổi chiều chỉ cho phép tiết 6–9.'); }));
+  eq(ltAfternoon10.valid, true);
   const thAfternoon10 = scheduler.validateTimeline(tl({ stage: 'practice', session: 'afternoon', periodStart: 6, periodEnd: 10 }));
   eq(thAfternoon10.valid, true);
+
+  const ltMorning6 = scheduler.validateTimeline(tl({ stage: 'theory', session: 'morning', periodStart: 1, periodEnd: 6 }));
+  eq(ltMorning6.valid, false);
+  ok(ltMorning6.errors.some(function (e) { return includes(e.message, 'Lý thuyết buổi sáng chỉ cho phép tiết 1–5.'); }));
+  const thMorning6 = scheduler.validateTimeline(tl({ stage: 'practice', session: 'morning', periodStart: 1, periodEnd: 6 }));
+  eq(thMorning6.valid, false);
+  const ltAfternoon5 = scheduler.validateTimeline(tl({ stage: 'theory', session: 'afternoon', periodStart: 5, periodEnd: 10 }));
+  eq(ltAfternoon5.valid, false);
+  const thAfternoon11 = scheduler.validateTimeline(tl({ stage: 'practice', session: 'afternoon', periodStart: 6, periodEnd: 11 }));
+  eq(thAfternoon11.valid, false);
+  const reversed = scheduler.validateTimeline(tl({ stage: 'theory', session: 'morning', periodStart: 4, periodEnd: 2 }));
+  eq(reversed.valid, false);
 });
 
 test('validateTimeline: reject startDate > endDate với thông báo rõ', function () {
@@ -646,10 +664,13 @@ test('checkTimelineConflict: trùng chéo Lý thuyết × Thực hành (cùng th
   eq(c2.periodStart, 3);
 });
 
-test('checkTimelineConflict: tiết 5 (TH sáng) và tiết 6 (LT chiều) không trùng', function () {
+test('checkTimelineConflict: tiết 5 (sáng) và tiết 6 (chiều) không trùng cả LT lẫn TH', function () {
   const a = tl({ id: 'a', stage: 'practice', session: 'morning', periodStart: 1, periodEnd: 5, weekday: 2 });
   const b = tl({ id: 'b', stage: 'theory', session: 'afternoon', periodStart: 6, periodEnd: 9, weekday: 2 });
   eq(scheduler.checkTimelineConflict(a, b), null);
+  const ltMorning5 = tl({ id: 'lt5', stage: 'theory', session: 'morning', periodStart: 1, periodEnd: 5, weekday: 3 });
+  const ltAfternoon6 = tl({ id: 'lt6', stage: 'theory', session: 'afternoon', periodStart: 6, periodEnd: 10, weekday: 3 });
+  eq(scheduler.checkTimelineConflict(ltMorning5, ltAfternoon6), null);
 });
 
 test('checkTimelineConflict: chỉ giao đúng 1 tiết biên (1–4 vs 4–5) vẫn trùng', function () {
@@ -1428,8 +1449,8 @@ test('storage: validateState từ chối dữ liệu hỏng với lỗi rõ ràn
   cases.push(['ngày ngược', reversed, /Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc/]);
 
   const badPeriod = seed.createSeedData();
-  badPeriod.classes[0].theoryTimelines[0].periodEnd = 5;
-  cases.push(['vượt khung tiết', badPeriod, /Lý thuyết buổi sáng chỉ cho phép tiết 1–4/]);
+  badPeriod.classes[0].theoryTimelines[0].periodEnd = 6;
+  cases.push(['vượt khung tiết', badPeriod, /Lý thuyết buổi sáng chỉ cho phép tiết 1–5/]);
 
   const emptyClass = seed.createSeedData();
   emptyClass.classes[0].theoryTimelines = [];
@@ -1584,6 +1605,112 @@ test('storage: localStorage save/load/clear roundtrip và dữ liệu hỏng kh�
   eq(saved.ok, false);
   ok(saved.errors.length > 0);
   eq(storage.clearState().ok, true);
+});
+
+test('lớp chỉ LT: practiceGroups=[] hợp lệ; đăng ký, gợi ý, solver, TKB xử lý (classId, null) sạch', function () {
+  const ltOnly = simpleClass('lt-only', 's1', 2, 1, 5, { lecturer: 'GV LT' });
+  const altLt = simpleClass('alt-lt', 's1', 4, 1, 5, { lecturer: 'GV ALT' });
+  const other = simpleClass('other', 's2', 2, 1, 4, { lecturer: 'GV KHAC' });
+  eq(ltOnly.practiceGroups, []);
+  eq(scheduler.validateClassInternal(ltOnly).valid, true);
+  eq(scheduler.validateClassInternal(altLt).valid, true);
+
+  const stored = storage.validateState({
+    subjects: [{ id: 's1', name: 'Chỉ LT' }, { id: 's2', name: 'Môn khác' }],
+    classes: [ltOnly, altLt, other],
+    registrations: { s1: { classId: 'lt-only', practiceGroupId: null } }
+  });
+  eq(stored.ok, true);
+  eq(stored.state.registrations.s1, { classId: 'lt-only', practiceGroupId: null });
+
+  app.state.subjects = [{ id: 's1', name: 'Chỉ LT' }, { id: 's2', name: 'Môn khác' }];
+  app.state.classes = [ltOnly, altLt, other];
+  app.state.registrations = { s1: { classId: 'lt-only', practiceGroupId: null } };
+  const registered = app.getRegisteredSelections();
+  eq(registered.length, 1);
+  eq(registered[0].classSection.id, 'lt-only');
+  eq(registered[0].practiceGroupId, null);
+  eq(scheduler.getSelectionTimelines(registered[0].classSection, registered[0].practiceGroupId).map(function (t) { return t.id; }),
+    ['lt-only-tl']);
+  eq(scheduler.getPracticeGroupName(ltOnly, null), '');
+
+  const ltSelection = selection(ltOnly, null);
+  const otherSelection = selection(other, null);
+  const conflicts = scheduler.findScheduleConflictsForCandidate(ltSelection, [otherSelection]);
+  eq(conflicts.length, 1);
+  eq(conflicts[0].candidateGroupId, null);
+  eq(conflicts[0].candidateGroupName, '');
+  eq(conflicts[0].existingGroupName, '');
+
+  const alternatives = scheduler.findAlternativeSelections('s1', ltSelection, [otherSelection], [ltOnly, altLt, other]);
+  eq(selectionKeys(alternatives), ['alt-lt|']);
+  eq(alternatives[0].practiceGroupId, null);
+
+  const solverSingle = scheduler.findValidStrategies({ subjectIds: ['s1'], allClasses: [ltOnly, altLt] });
+  eq(solverSingle.errors, []);
+  eq(solverSingle.strategies.map(function (s) { return s.id; }).sort(), ['s1:alt-lt:', 's1:lt-only:']);
+  solverSingle.strategies.forEach(function (s) {
+    eq(s.practiceGroupIds, [null]);
+    eq(s.picks[0].practiceGroupId, null);
+    eq(s.selections[0].practiceGroupId, null);
+  });
+
+  const solverBoth = scheduler.findValidStrategies({ subjectIds: ['s1', 's2'], allClasses: [ltOnly, altLt, other] });
+  eq(solverBoth.errors, []);
+  eq(solverBoth.strategies.length, 1);
+  eq(solverBoth.strategies[0].id, 's1:alt-lt:|s2:other:');
+  eq(app.applyStrategy(solverBoth.strategies[0]).ok, true);
+  eq(app.state.registrations, {
+    s1: { classId: 'alt-lt', practiceGroupId: null },
+    s2: { classId: 'other', practiceGroupId: null }
+  });
+
+  app.state.registrations = { s1: { classId: 'lt-only', practiceGroupId: null } };
+  const registerRoot = { innerHTML: '' };
+  ScheduleApp.ui.register.render(registerRoot, app);
+  includes(registerRoot.innerHTML, 'LOP-lt-only');
+  ok(registerRoot.innerHTML.indexOf('null') === -1, 'UI đăng ký không được hiện nhãn null');
+  ok(registerRoot.innerHTML.indexOf('undefined') === -1, 'UI đăng ký không được hiện nhãn undefined');
+
+  const strategyRoot = { innerHTML: '' };
+  ScheduleApp.ui.strategies.render(strategyRoot, app);
+  includes(strategyRoot.innerHTML, 'LOP-lt-only');
+  ok(strategyRoot.innerHTML.indexOf('null') === -1, 'UI gợi ý chiến lược không được hiện nhãn null');
+  ok(strategyRoot.innerHTML.indexOf('undefined') === -1, 'UI gợi ý chiến lược không được hiện nhãn undefined');
+
+  const timetableRoot = { innerHTML: '' };
+  ScheduleApp.ui.timetable.render(timetableRoot, app);
+  includes(timetableRoot.innerHTML, 'LOP-lt-only');
+  includes(timetableRoot.innerHTML, 'Lý thuyết');
+  ok(timetableRoot.innerHTML.indexOf('null') === -1, 'TKB không được hiện nhãn null');
+  ok(timetableRoot.innerHTML.indexOf('undefined') === -1, 'TKB không được hiện nhãn undefined');
+});
+
+test('tvu-import: cột to rỗng và không có dòng (TH) → practiceGroups=[]; có (TH) → tổ TH', function () {
+  const T = '\t';
+  const lt = 'Thứ 3,tiết 1->4,Ph A42.213,GV Nguyễn Bảo Ân,12/01/27 đến 26/01/27';
+  const th = 'Thứ 2,tiết 1->5,Ph D71.105,GV Phạm Minh Đương,22/03/27 đến 03/05/27 (TH)';
+  const theoryOnlyRaw = ['220055', 'Vật lý đại cương', '01', '', '3', 'DA24TTA-VL1', '30', '10', ''].join(T) +
+    '\n' + lt;
+  const theoryOnly = tvuImport.buildDataset(tvuImport.extractRawTable(theoryOnlyRaw), {
+    skipFullGroups: false,
+    skipFullPracticeOnly: true,
+    sortTimelines: true
+  });
+  eq(theoryOnly.stats.classes, 1);
+  eq(theoryOnly.classes[0].practiceGroups, []);
+  eq(theoryOnly.classes[0].theoryTimelines.length, 1);
+
+  const withPracticeRaw = ['220055', 'Vật lý đại cương', '01', '', '3', 'DA24TTA-VL1', '30', '10', th].join(T) +
+    '\n' + lt;
+  const withPractice = tvuImport.buildDataset(tvuImport.extractRawTable(withPracticeRaw), {
+    skipFullGroups: false,
+    skipFullPracticeOnly: true,
+    sortTimelines: true
+  });
+  eq(withPractice.stats.classes, 1);
+  eq(withPractice.classes[0].practiceGroups.map(function (g) { return g.name; }), ['TH']);
+  eq(withPractice.classes[0].practiceGroups[0].timelines[0].stage, 'practice');
 });
 
 /* ==================================================================== */

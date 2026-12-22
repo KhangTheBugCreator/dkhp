@@ -374,7 +374,7 @@
   function renderTimelinePanel(stage, draft, editor) {
     var label = utils.getStageLabel(stage);
     var rows = stage === 'theory' ? draft.theoryTimelines : [];
-    var hint = 'Sáng: tiết 1–4 · Chiều: tiết 6–9';
+    var hint = 'Sáng: tiết 1–5 · Chiều: tiết 6–10';
     var short = STAGE_SHORT[stage];
     var rowsHtml = rows.length
       ? rows.map(function (t, i) { return renderTimelineRow(stage, t, i, editor); }).join('')
