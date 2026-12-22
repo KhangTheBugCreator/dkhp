@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Quản lý đăng ký học phần — Phát hiện trùng lịch &amp; chiến lược</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Bỏ qua điều hướng</a>
+  <div class="app-shell" id="app">
+    <header class="app-header no-print">
+      <div class="app-header__brand">
+        <div class="app-logo" aria-hidden="true">
+          <span class="app-logo__top"></span>
+          <span class="app-logo__grid"></span>
+        </div>
+        <div class="app-header__text">
+          <h1 class="app-header__title">Quản lý đăng ký học phần</h1>
+          <p class="app-header__subtitle">Phát hiện trùng lịch · Gợi ý lớp thay thế · Chiến lược không trùng · Thời khóa biểu</p>
+        </div>
+      </div>
+      <div class="header-summary" id="header-summary" aria-live="polite"></div>
+    </header>
+
+    <nav class="tab-nav no-print" role="tablist" aria-label="Điều hướng chức năng">
+      <button type="button" class="tab-btn is-active" id="tab-btn-manage" role="tab" aria-selected="true" aria-controls="tab-manage" data-tab="manage">
+        <span class="tab-btn__num" aria-hidden="true">1</span>
+        <span class="tab-btn__label">Nhập môn &amp; lớp</span>
+      </button>
+      <button type="button" class="tab-btn" id="tab-btn-register" role="tab" aria-selected="false" aria-controls="tab-register" data-tab="register" tabindex="-1">
+        <span class="tab-btn__num" aria-hidden="true">2</span>
+        <span class="tab-btn__label">Danh sách &amp; Đăng ký</span>
+      </button>
+      <button type="button" class="tab-btn" id="tab-btn-strategies" role="tab" aria-selected="false" aria-controls="tab-strategies" data-tab="strategies" tabindex="-1">
+        <span class="tab-btn__num" aria-hidden="true">3</span>
+        <span class="tab-btn__label">Chiến lược không trùng lịch</span>
+      </button>
+      <button type="button" class="tab-btn" id="tab-btn-timetable" role="tab" aria-selected="false" aria-controls="tab-timetable" data-tab="timetable" tabindex="-1">
+        <span class="tab-btn__num" aria-hidden="true">4</span>
+        <span class="tab-btn__label">Thời khóa biểu</span>
+      </button>
+    </nav>
+
+    <main class="app-main" id="main-content">
+      <section class="tab-panel is-active" id="tab-manage" role="tabpanel" aria-labelledby="tab-btn-manage" tabindex="-1"></section>
+      <section class="tab-panel" id="tab-register" role="tabpanel" aria-labelledby="tab-btn-register" tabindex="-1" hidden></section>
+      <section class="tab-panel" id="tab-strategies" role="tabpanel" aria-labelledby="tab-btn-strategies" tabindex="-1" hidden></section>
+      <section class="tab-panel" id="tab-timetable" role="tabpanel" aria-labelledby="tab-btn-timetable" tabindex="-1" hidden></section>
+    </main>
+
+    <footer class="app-footer no-print">
+      <span>Dữ liệu được lưu tự động trong trình duyệt (localStorage). Không cần kết nối mạng.</span>
+      <span class="app-footer__sep" aria-hidden="true">·</span>
+      <span>Xuất / Nhập JSON để sao lưu hoặc chuyển máy.</span>
+    </footer>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+  <div id="modal-root" class="modal-root" hidden></div>
+
+  <noscript>
+    <div class="noscript-warning">Ứng dụng cần JavaScript được bật để hoạt động. Vui lòng bật JavaScript và tải lại trang.</div>
+  </noscript>
+
+  <script src="js/utils.js"></script>
+  <script src="js/scheduler.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/seed.js"></script>
+  <script src="js/tvu-import.js"></script>
+  <script src="js/ui-manage.js"></script>
+  <script src="js/ui-register.js"></script>
+  <script src="js/ui-strategies.js"></script>
+  <script src="js/ui-timetable.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
